@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 
 const CURSOR_NEAR_PX = 100;
 const ZOOM_DURATION_MS = 2200;
@@ -43,7 +43,9 @@ export default function Home() {
   const [prankIndex, setPrankIndex] = useState(0);
   const [successMessage, setSuccessMessage] = useState(SUCCESS_MESSAGES[0]);
   const [transitioning, setTransitioning] = useState(false);
-  const [noPosition, setNoPosition] = useState({ left: 55, top: 50 });
+  const [noButtonRunning, setNoButtonRunning] = useState(false);
+  const [noPosition, setNoPosition] = useState({ left: 50, top: 50 });
+  const noButtonRef = useRef<HTMLButtonElement>(null);
 
   const handleNameSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -59,6 +61,17 @@ export default function Home() {
       left: Math.random() * 70 + 15,
       top: Math.random() * 60 + 20,
     });
+  }, []);
+
+  const startNoButtonRunning = useCallback(() => {
+    const el = noButtonRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const centerX = (rect.left + rect.width / 2) / window.innerWidth * 100;
+      const centerY = (rect.top + rect.height / 2) / window.innerHeight * 100;
+      setNoPosition({ left: centerX, top: centerY });
+    }
+    setNoButtonRunning(true);
   }, []);
 
   const onYes = useCallback(() => {
@@ -92,6 +105,7 @@ export default function Home() {
   }, [showPrank, prankIndex, onPrankContinue]);
 
   useEffect(() => {
+    if (!noButtonRunning) return;
     const handleMouseMove = (e: MouseEvent) => {
       const centerX = (noPosition.left / 100) * window.innerWidth;
       const centerY = (noPosition.top / 100) * window.innerHeight;
@@ -102,7 +116,7 @@ export default function Home() {
     };
     document.addEventListener("mousemove", handleMouseMove);
     return () => document.removeEventListener("mousemove", handleMouseMove);
-  }, [noPosition, runAway]);
+  }, [noButtonRunning, noPosition, runAway]);
 
   const showerHearts = useMemo(() => {
     if (!transitioning) return [];
@@ -213,20 +227,38 @@ export default function Home() {
           >
             YES
           </button>
-          <button
-            type="button"
-            onTouchStart={runAway}
-            className="fixed cursor-pointer min-h-[48px] min-w-[80px] px-6 sm:px-10 py-3.5 sm:py-4 rounded-full bg-white/90 text-rose-800 font-semibold text-base sm:text-lg shadow-md border-2 border-rose-200 hover:border-rose-300 hover:bg-white active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-300 focus-visible:ring-offset-2 transition-all select-none"
-            style={{
-              left: `${noPosition.left}%`,
-              top: `${noPosition.top}%`,
-              transform: "translate(-50%, -50%)",
-              transition:
-                "left 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), top 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-            }}
-          >
-            NO
-          </button>
+          {noButtonRunning ? (
+            <div
+              className="min-h-[48px] min-w-[80px] px-6 sm:px-10 py-3.5 sm:py-4 rounded-full border-2 border-transparent invisible"
+              aria-hidden
+            />
+          ) : (
+            <button
+              ref={noButtonRef}
+              type="button"
+              onMouseEnter={startNoButtonRunning}
+              onTouchStart={startNoButtonRunning}
+              className="cursor-pointer min-h-[48px] min-w-[80px] px-6 sm:px-10 py-3.5 sm:py-4 rounded-full bg-white/90 text-rose-800 font-semibold text-base sm:text-lg shadow-md border-2 border-rose-200 hover:border-rose-300 hover:bg-white active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-300 focus-visible:ring-offset-2 transition-all select-none"
+            >
+              NO
+            </button>
+          )}
+          {noButtonRunning && (
+            <button
+              type="button"
+              onTouchStart={runAway}
+              className="fixed cursor-pointer min-h-[48px] min-w-[80px] px-6 sm:px-10 py-3.5 sm:py-4 rounded-full bg-white/90 text-rose-800 font-semibold text-base sm:text-lg shadow-md border-2 border-rose-200 hover:border-rose-300 hover:bg-white active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-300 focus-visible:ring-offset-2 transition-all select-none"
+              style={{
+                left: `${noPosition.left}%`,
+                top: `${noPosition.top}%`,
+                transform: "translate(-50%, -50%)",
+                transition:
+                  "left 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), top 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+              }}
+            >
+              NO
+            </button>
+          )}
         </div>
         <p className="text-rose-600/80 text-xs sm:text-sm mt-1 sm:mt-2">Tap a button to answer</p>
       </main>
